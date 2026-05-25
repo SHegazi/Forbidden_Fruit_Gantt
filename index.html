@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Forbidden Fruit 2025 – Gantt Schedule</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --lime: #c8f135;
+    --pink: #ff6eb4;
+    --sky: #87dff7;
+    --peach: #ffb347;
+    --purple: #c084fc;
+    --green: #4ade80;
+    --white: #fffef5;
+    --dark: #1a1028;
+    --darker: #120c1e;
+    --row-h: 36px;
+    --slot-w: 32px; /* width per 15-min slot */
+    --label-w: 160px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--dark);
+    font-family: 'Nunito', sans-serif;
+    color: var(--white);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background:
+      radial-gradient(ellipse 60% 40% at 10% 20%, rgba(200,241,53,0.08) 0%, transparent 60%),
+      radial-gradient(ellipse 50% 50% at 90% 80%, rgba(255,110,180,0.08) 0%, transparent 60%);
+    pointer-events: none; z-index: 0;
+  }
+
+  .floaties { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+  .floatie { position: absolute; border-radius: 50%; opacity: 0.12; animation: float linear infinite; }
+  .floatie:nth-child(1) { width:100px;height:100px;background:var(--lime);top:5%;left:3%;animation-duration:18s; }
+  .floatie:nth-child(2) { width:70px;height:70px;background:var(--pink);top:20%;left:88%;animation-duration:22s; }
+  .floatie:nth-child(3) { width:55px;height:55px;background:var(--sky);top:70%;left:5%;animation-duration:16s; }
+  .floatie:nth-child(4) { width:90px;height:90px;background:var(--peach);top:85%;left:75%;animation-duration:20s; }
+  @keyframes float { 0%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(-25px) rotate(180deg)}100%{transform:translateY(0) rotate(360deg)} }
+
+  header {
+    position: relative; z-index: 10;
+    text-align: center; padding: 2.5rem 1rem 1rem;
+  }
+  header .sub { font-size:.8rem;letter-spacing:.25em;text-transform:uppercase;color:var(--lime);font-weight:700;margin-bottom:.4rem; }
+  header h1 {
+    font-family:'Fredoka One',cursive;
+    font-size: clamp(2.2rem,7vw,4.5rem);
+    background: linear-gradient(135deg, var(--lime) 0%, var(--sky) 45%, var(--pink) 90%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    filter: drop-shadow(0 0 15px rgba(200,241,53,0.3));
+    line-height: 1; margin-bottom:.3rem;
+  }
+  header .dates { font-size:.95rem;color:var(--peach);font-weight:700;letter-spacing:.1em; }
+  .hint { display:inline-block;margin-top:.8rem;background:rgba(255,110,180,0.12);border:1.5px solid var(--pink);border-radius:999px;padding:.3rem 1rem;font-size:.75rem;color:var(--pink);font-weight:700; }
+
+  .tabs { position:relative;z-index:10;display:flex;justify-content:center;gap:1rem;margin:1.5rem 1rem 0; }
+  .tab-btn { font-family:'Fredoka One',cursive;font-size:1.2rem;padding:.5rem 2rem;border-radius:999px;border:none;cursor:pointer;transition:all .25s; }
+  .tab-btn.sat { background:var(--lime);color:var(--dark); }
+  .tab-btn.sun { background:var(--pink);color:var(--dark); }
+  .tab-btn.active, .tab-btn:hover { transform:scale(1.06);box-shadow:0 0 18px currentColor; }
+
+  /* legend */
+  .legend { position:relative;z-index:10;display:flex;flex-wrap:wrap;justify-content:center;gap:.6rem;padding:1rem 1rem .5rem; }
+  .legend-item { display:flex;align-items:center;gap:.35rem;font-size:.72rem;font-weight:700; }
+  .legend-dot { width:10px;height:10px;border-radius:3px; }
+
+  /* Gantt wrapper */
+  .gantt-outer {
+    position: relative; z-index: 10;
+    padding: 1rem 1rem 4rem;
+    overflow-x: auto;
+  }
+
+  .day-schedule { display: none; }
+  .day-schedule.active { display: block; }
+
+  .gantt-wrap {
+    display: flex;
+    flex-direction: column;
+    min-width: calc(var(--label-w) + var(--slot-w) * 36 + 2px); /* 36 slots = 14:00-23:00 */
+  }
+
+  /* Time header row */
+  .time-header {
+    display: flex;
+    margin-bottom: 6px;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: var(--dark);
+    padding-bottom: 4px;
+  }
+  .time-header-spacer {
+    width: var(--label-w);
+    min-width: var(--label-w);
+    flex-shrink: 0;
+  }
+  .time-ticks {
+    display: flex;
+    flex: 1;
+    position: relative;
+  }
+  .hour-tick {
+    position: absolute;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    pointer-events: none;
+  }
+  .hour-label {
+    font-family: 'Fredoka One', cursive;
+    font-size: .78rem;
+    color: var(--lime);
+    white-space: nowrap;
+    padding-left: 4px;
+  }
+  .hour-line {
+    width: 1px;
+    height: 8px;
+    background: rgba(200,241,53,0.4);
+    margin-top: 2px;
+    margin-left: 4px;
+  }
+
+  /* Stage row */
+  .stage-row {
+    display: flex;
+    margin-bottom: 6px;
+    align-items: stretch;
+  }
+  .stage-label {
+    width: var(--label-w);
+    min-width: var(--label-w);
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    font-family: 'Fredoka One', cursive;
+    font-size: .82rem;
+    letter-spacing: .02em;
+    padding-right: 10px;
+    text-align: right;
+    justify-content: flex-end;
+    height: var(--row-h);
+    gap: 5px;
+  }
+  .stage-icon { font-size: .9rem; }
+
+  /* The timeline bar for one stage */
+  .stage-timeline {
+    flex: 1;
+    height: var(--row-h);
+    position: relative;
+    background: rgba(255,255,255,0.03);
+    border-radius: 6px;
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+
+  /* Grid lines every 15min */
+  .stage-timeline::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 6px;
+    background-image: repeating-linear-gradient(
+      to right,
+      transparent,
+      transparent calc(var(--slot-w) - 1px),
+      rgba(255,255,255,0.06) calc(var(--slot-w) - 1px),
+      rgba(255,255,255,0.06) var(--slot-w)
+    );
+    pointer-events: none;
+  }
+  /* Hour lines stronger */
+  .stage-timeline::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 6px;
+    background-image: repeating-linear-gradient(
+      to right,
+      transparent,
+      transparent calc(var(--slot-w)*4 - 1px),
+      rgba(200,241,53,0.2) calc(var(--slot-w)*4 - 1px),
+      rgba(200,241,53,0.2) calc(var(--slot-w)*4)
+    );
+    pointer-events: none;
+  }
+
+  /* An act block */
+  .act-block {
+    position: absolute;
+    top: 3px;
+    height: calc(var(--row-h) - 6px);
+    border-radius: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 5px;
+    font-size: .68rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    cursor: default;
+    transition: transform .15s, z-index 0s;
+    z-index: 2;
+  }
+  .act-block:hover {
+    transform: scaleY(1.12) scaleX(1.02);
+    z-index: 10;
+    overflow: visible;
+    white-space: nowrap;
+  }
+  .act-block:hover .act-label { background: inherit; padding: 2px 6px; border-radius: 4px; position: relative; z-index: 11; }
+
+  /* Stage colour themes */
+  .east   { background: rgba(200,241,53,0.18);  color: #c8f135; border: 1.5px solid rgba(200,241,53,0.5); }
+  .under  { background: rgba(135,223,247,0.18); color: #87dff7; border: 1.5px solid rgba(135,223,247,0.5); }
+  .light  { background: rgba(255,179,71,0.18);  color: #ffb347; border: 1.5px solid rgba(255,179,71,0.5); }
+  .rising { background: rgba(192,132,252,0.18); color: #c084fc; border: 1.5px solid rgba(192,132,252,0.5); }
+  .happy  { background: rgba(74,222,128,0.18);  color: #4ade80; border: 1.5px solid rgba(74,222,128,0.5); }
+  .some   { background: rgba(255,110,180,0.18); color: #ff6eb4; border: 1.5px solid rgba(255,110,180,0.5); }
+
+  /* current time line */
+  .now-line {
+    position: absolute;
+    top: 0; bottom: 0;
+    width: 2px;
+    background: rgba(255,255,255,0.5);
+    pointer-events: none;
+    z-index: 5;
+  }
+
+  footer { position:relative;z-index:10;text-align:center;padding:1.5rem;font-size:.72rem;color:rgba(255,255,255,.25);letter-spacing:.08em; }
+  footer span { color:var(--lime); }
+
+  @media(max-width:640px){ header h1{font-size:2rem;} .tab-btn{font-size:1rem;padding:.5rem 1.2rem;} }
+</style>
+</head>
+<body>
+
+<div class="floaties">
+  <div class="floatie"></div><div class="floatie"></div>
+  <div class="floatie"></div><div class="floatie"></div>
+</div>
+
+<header>
+  <div class="sub">🌸 Bank Holiday Weekend 2025 🌸</div>
+  <h1>Forbidden Fruit</h1>
+  <div class="dates">May 30 – 31 · IMMA, Dublin</div>
+  <div class="hint">Hover any act to see the full name · overlapping bars = clash!</div>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn sat active" onclick="showDay('sat')">Saturday May 30</button>
+  <button class="tab-btn sun" onclick="showDay('sun')">Sunday May 31</button>
+</div>
+
+<div class="legend">
+  <div class="legend-item"><div class="legend-dot" style="background:var(--lime)"></div> East Stage</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--sky)"></div> Undergrowth</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--peach)"></div> Lighthouse</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--purple)"></div> RTÉ 2FM Rising</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div> Happy Days</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--pink)"></div> Someplace Else</div>
+</div>
+
+<div class="gantt-outer">
+
+  <!-- SATURDAY -->
+  <div id="sat" class="day-schedule active">
+    <div class="gantt-wrap" id="sat-gantt"></div>
+  </div>
+
+  <!-- SUNDAY -->
+  <div id="sun" class="day-schedule">
+    <div class="gantt-wrap" id="sun-gantt"></div>
+  </div>
+
+</div>
+
+<footer>Times subject to change · <span>Forbidden Fruit 2025</span> · IMMA, Dublin</footer>
+
+<script>
+const START_HOUR = 14;
+const END_HOUR = 23;
+const TOTAL_SLOTS = (END_HOUR - START_HOUR) * 4; // 36 slots
+const SLOT_W = 32; // px per 15-min slot
+
+function timeToSlot(hhmm) {
+  const [h, m] = hhmm.split(':').map(Number);
+  return (h - START_HOUR) * 4 + Math.floor(m / 15);
+}
+
+function buildGantt(containerId, stages) {
+  const container = document.getElementById(containerId);
+
+  // Time header
+  const header = document.createElement('div');
+  header.className = 'time-header';
+  const spacer = document.createElement('div');
+  spacer.className = 'time-header-spacer';
+  header.appendChild(spacer);
+  const ticks = document.createElement('div');
+  ticks.className = 'time-ticks';
+  ticks.style.width = (TOTAL_SLOTS * SLOT_W) + 'px';
+  ticks.style.position = 'relative';
+  ticks.style.height = '28px';
+  ticks.style.flexShrink = '0';
+
+  for (let h = START_HOUR; h <= END_HOUR; h++) {
+    const tick = document.createElement('div');
+    tick.className = 'hour-tick';
+    tick.style.left = ((h - START_HOUR) * 4 * SLOT_W) + 'px';
+    const label = document.createElement('span');
+    label.className = 'hour-label';
+    label.textContent = h + ':00';
+    const line = document.createElement('div');
+    line.className = 'hour-line';
+    tick.appendChild(label);
+    tick.appendChild(line);
+    ticks.appendChild(tick);
+  }
+  header.appendChild(ticks);
+  container.appendChild(header);
+
+  // Stage rows
+  stages.forEach(stage => {
+    const row = document.createElement('div');
+    row.className = 'stage-row';
+
+    const label = document.createElement('div');
+    label.className = 'stage-label';
+    label.style.color = stage.color;
+    label.innerHTML = `<span>${stage.icon}</span><span>${stage.name}</span>`;
+    row.appendChild(label);
+
+    const timeline = document.createElement('div');
+    timeline.className = 'stage-timeline';
+    timeline.style.width = (TOTAL_SLOTS * SLOT_W) + 'px';
+    timeline.style.flexShrink = '0';
+
+    stage.acts.forEach(act => {
+      const startSlot = timeToSlot(act.start);
+      const endSlot = timeToSlot(act.end);
+      const slots = endSlot - startSlot;
+      if (slots <= 0) return;
+
+      const block = document.createElement('div');
+      block.className = 'act-block ' + stage.cls;
+      block.style.left = (startSlot * SLOT_W) + 'px';
+      block.style.width = (slots * SLOT_W - 3) + 'px';
+      block.title = act.name + ' · ' + act.start + '–' + act.end;
+
+      const lbl = document.createElement('span');
+      lbl.className = 'act-label';
+      lbl.textContent = act.name;
+      block.appendChild(lbl);
+      timeline.appendChild(block);
+    });
+
+    row.appendChild(timeline);
+    container.appendChild(row);
+  });
+}
+
+const satStages = [
+  {
+    name: 'East Stage', icon: '🌿', cls: 'east', color: '#c8f135',
+    acts: [
+      { name: 'Trinity Orchestra', start: '15:30', end: '16:30' },
+      { name: 'Sister Nancy',      start: '16:55', end: '17:55' },
+      { name: 'Bricknasty',        start: '18:15', end: '19:15' },
+      { name: 'Nia Archives',      start: '19:45', end: '21:00' },
+      { name: 'Kettama',           start: '21:30', end: '22:45' },
+    ]
+  },
+  {
+    name: 'Undergrowth', icon: '🌊', cls: 'under', color: '#87dff7',
+    acts: [
+      { name: 'Real Lies',          start: '15:30', end: '16:30' },
+      { name: 'Travy & Elzzz',      start: '17:00', end: '17:45' },
+      { name: 'Sugabooo & Lil Skag',start: '18:00', end: '19:00' },
+      { name: 'Shee',               start: '19:15', end: '20:45' },
+      { name: 'Ben Böhmer',         start: '21:00', end: '22:30' },
+    ]
+  },
+  {
+    name: 'Lighthouse', icon: '🔦', cls: 'light', color: '#ffb347',
+    acts: [
+      { name: 'Banshe',     start: '14:15', end: '15:30' },
+      { name: 'Shauna Dee', start: '15:30', end: '17:00' },
+      { name: 'Delilah',    start: '17:00', end: '18:30' },
+      { name: 'Zulan',      start: '18:30', end: '19:30' },
+      { name: 'Shampain',   start: '19:30', end: '21:00' },
+      { name: 'Calibre',    start: '21:00', end: '22:30' },
+    ]
+  },
+  {
+    name: 'RTÉ 2FM Rising', icon: '⭐', cls: 'rising', color: '#c084fc',
+    acts: [
+      { name: 'Roe Byrne',          start: '15:00', end: '15:45' },
+      { name: 'Runthered',          start: '16:15', end: '17:00' },
+      { name: 'Mischa & the Bear',  start: '17:15', end: '18:15' },
+      { name: 'Aby Coulibaly',      start: '18:45', end: '19:45' },
+      { name: 'Curtisy',            start: '20:00', end: '21:00' },
+    ]
+  },
+  {
+    name: 'Happy Days', icon: '🌈', cls: 'happy', color: '#4ade80',
+    acts: [
+      { name: '$ona Bluε',  start: '15:20', end: '15:50' },
+      { name: 'Alex Gough', start: '16:10', end: '16:40' },
+      { name: 'Telekura',   start: '17:00', end: '17:40' },
+      { name: 'Valerie Rose',start: '18:00', end: '18:40' },
+      { name: 'BBFT',        start: '19:00', end: '19:40' },
+      { name: 'Yinyang',     start: '20:00', end: '20:45' },
+    ]
+  },
+  {
+    name: 'Someplace Else', icon: '🎪', cls: 'some', color: '#ff6eb4',
+    acts: [
+      { name: 'Foxgluv w/ Raro',      start: '14:30', end: '16:00' },
+      { name: 'Foxgluv w/ Báhdo',     start: '16:00', end: '17:30' },
+      { name: 'Foxgluv w/ Ciara May', start: '17:30', end: '19:00' },
+      { name: 'Soap w/ DJ Shortking', start: '19:00', end: '20:30' },
+      { name: 'Soap w/ Jor',          start: '20:30', end: '22:00' },
+    ]
+  },
+];
+
+const sunStages = [
+  {
+    name: 'East Stage', icon: '🌿', cls: 'east', color: '#c8f135',
+    acts: [
+      { name: 'Avenue68',   start: '15:30', end: '16:30' },
+      { name: 'Moio',       start: '17:00', end: '18:00' },
+      { name: 'Joy Crookes', start: '18:30', end: '19:30' },
+      { name: 'Folamour',   start: '19:45', end: '21:00' },
+      { name: 'Kaytranada', start: '21:15', end: '22:45' },
+    ]
+  },
+  {
+    name: 'Undergrowth', icon: '🌊', cls: 'under', color: '#87dff7',
+    acts: [
+      { name: 'Violet',                  start: '15:30', end: '16:15' },
+      { name: 'Just for Fun',            start: '16:45', end: '17:45' },
+      { name: 'Horsegiirl',              start: '18:00', end: '19:00' },
+      { name: 'Interplanetary Criminal', start: '19:15', end: '20:45' },
+      { name: '¥Ou$uke ¥uk1mat$u',       start: '20:45', end: '22:45' },
+    ]
+  },
+  {
+    name: 'Lighthouse', icon: '🔦', cls: 'light', color: '#ffb347',
+    acts: [
+      { name: 'Darkmavis', start: '14:15', end: '16:00' },
+      { name: 'Diebyveg',  start: '16:00', end: '17:15' },
+      { name: '1TBSP',     start: '17:15', end: '18:30' },
+      { name: 'Riria',     start: '18:30', end: '19:45' },
+      { name: 'Sally C',   start: '19:45', end: '21:15' },
+      { name: 'MPH',       start: '21:15', end: '22:45' },
+    ]
+  },
+  {
+    name: 'RTÉ 2FM Rising', icon: '⭐', cls: 'rising', color: '#c084fc',
+    acts: [
+      { name: 'Jessica Doolan', start: '15:00', end: '15:45' },
+      { name: 'April',          start: '16:15', end: '17:00' },
+      { name: 'Jensen McRae',   start: '17:15', end: '18:15' },
+      { name: 'F3MIII',         start: '18:45', end: '19:45' },
+      { name: 'RKM33',          start: '20:15', end: '21:00' },
+    ]
+  },
+  {
+    name: 'Happy Days', icon: '🌈', cls: 'happy', color: '#4ade80',
+    acts: [
+      { name: 'Syano',          start: '15:20', end: '15:50' },
+      { name: 'And He, The Fool',start: '16:10', end: '16:40' },
+      { name: 'Calum Agnew',    start: '17:00', end: '17:40' },
+      { name: 'Esmeralda Road', start: '18:00', end: '18:40' },
+      { name: 'Mount Pyrus',    start: '19:00', end: '19:40' },
+      { name: 'Lips2Ears DJ Set',start: '20:00', end: '20:45' },
+    ]
+  },
+  {
+    name: 'Someplace Else', icon: '🎪', cls: 'some', color: '#ff6eb4',
+    acts: [
+      { name: 'Starlight w/ Donncha',      start: '14:30', end: '16:00' },
+      { name: 'Starlight w/ Jenn Hession', start: '16:00', end: '17:30' },
+      { name: 'Starlight w/ Surferboy',    start: '17:30', end: '19:00' },
+      { name: 'Lounge w/ Puzzy Wrangler',  start: '19:00', end: '20:30' },
+      { name: 'Lounge w/ Hyperfunk',       start: '20:30', end: '22:00' },
+    ]
+  },
+];
+
+buildGantt('sat-gantt', satStages);
+buildGantt('sun-gantt', sunStages);
+
+function showDay(day) {
+  document.querySelectorAll('.day-schedule').forEach(d => d.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(day).classList.add('active');
+  document.querySelector('.tab-btn.' + day).classList.add('active');
+}
+</script>
+</body>
+</html>
